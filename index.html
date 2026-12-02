@@ -9,7 +9,7 @@
   <script defer src="board.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">跳到任务</a>
+  <a class="skip-link" href="#main">跳到看板</a>
   <aside class="rail">
     <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><b>MatterMysteryBench</b><small>任务准入</small></span></a>
     <nav aria-label="按专家团队查看">
@@ -22,23 +22,37 @@
     <header class="topline"><span>工作区 <span class="slash">/</span> 准入进度</span><time id="as-of"></time></header>
     <div class="content">
       <header class="hero">
-        <div><h1>任务准入看板</h1><p>按团队查看返修、可运行性检查和领域评审进度。</p></div>
+        <div><h1>任务准入看板</h1><p id="executive-intro"></p></div>
         <div class="hero-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
       </header>
-      <div id="overview" class="stats" aria-label="任务统计"></div>
-      <section class="pipeline" aria-label="三道准入关卡">
-        <article><span class="step step-i">Ⅰ</span><div><h2>Task Package Validation</h2><p>自动初筛 · R1–R6</p></div></article>
-        <article><span class="step step-ii">Ⅱ</span><div><h2>Feasibility Check</h2><p>静态检查 · 相似性 · 执行验证</p></div></article>
-        <article><span class="step step-iii">Ⅲ</span><div><h2>Domain Review</h2><p>领域 Rubrics · 人类基线 · RUN_STATUS</p></div></article>
+      <section aria-label="项目总览">
+        <div id="overview" class="stats" aria-label="项目总计"></div>
+        <div class="summary-grid">
+          <section class="summary-panel" aria-labelledby="stages-title">
+            <h2 id="stages-title">任务当前关卡</h2>
+            <p class="summary-note">每道题按首个尚未通过的关卡计入一次。</p>
+            <div id="stage-chart"></div>
+            <h3 class="priority-title">当前待办</h3>
+            <ul id="priorities" class="priority-list"></ul>
+          </section>
+          <section class="summary-panel" aria-labelledby="teams-title">
+            <h2 id="teams-title">各团队进度</h2>
+            <p class="summary-note">条形长度表示题量，颜色表示当前关卡。</p>
+            <table class="team-summary">
+              <thead><tr><th scope="col">团队</th><th scope="col">关卡分布</th><th scope="col">收题</th><th scope="col">返修</th><th scope="col">已运行</th></tr></thead>
+              <tbody id="team-summary"></tbody>
+            </table>
+          </section>
+        </div>
       </section>
       <section class="workspace" aria-labelledby="workspace-title">
         <header class="workspace-title">
-          <div><h2 id="workspace-title">各团队任务</h2><p id="team-context"></p></div>
+          <div><h2 id="workspace-title" tabindex="-1">逐题明细</h2><p id="team-context"></p></div>
           <label for="team-select" class="mobile-team"><span>团队</span><select id="team-select"></select></label>
         </header>
         <div class="filters">
           <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="搜索任务" placeholder="搜索题目、编号、领域"></label>
-          <label><span>任务状态</span><select id="state"><option value="all">全部</option><option value="revision">返修中</option><option value="retained">已入库</option><option value="difficulty">需要加难</option></select></label>
+          <label><span>任务状态</span><select id="state"><option value="all">全部</option><option value="revision">返修中</option><option value="retained">已入库</option><option value="feasibility">Ⅱ 可运行性</option><option value="difficulty">需要加难</option></select></label>
           <label><span>RUN_STATUS</span><select id="run-filter"><option value="all">全部</option><option value="recorded">已运行</option><option value="unrecorded">未运行</option></select></label>
           <button id="clear" class="quiet" type="button">重置筛选</button>
         </div>

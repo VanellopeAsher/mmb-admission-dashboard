@@ -56,6 +56,7 @@ function statsFor(group) {
   return {total: group.length, revision, retained: group.length - revision, run: group.filter(t => t.runs.length).length};
 }
 const stageLabels = ["Ⅰ 题包校验", "Ⅱ 可运行性", "Ⅲ 领域评审"];
+const stageOutcomes = [...stageLabels, "完成三关"];
 const stageChecks = [
   task => packageCriteria.map(([id]) => task.rubrics[id]),
   task => [task.static, task.similarity, ...Object.values(task.execution)],
@@ -79,6 +80,11 @@ function taskProgress(task) {
 }
 function taskPosition(task) {
   return taskProgress(task).position;
+}
+function countByStage(group) {
+  const counts = stageOutcomes.map(() => 0);
+  for (const task of group) counts[taskPosition(task)]++;
+  return counts;
 }
 function progressBar(group) {
   const computed = group.reduce((sum, task) => sum + taskProgress(task).value, 0) / group.length;
@@ -123,25 +129,80 @@ function renderNavigation() {
   }
   byId("team-select").value = state.team;
 }
-function applyCard(kind) {
-  state.taskState = ["retained", "revision"].includes(kind) ? kind : "all";
-  state.run = "all";
+function openTaskList({team = "all", taskState = "all", run = "all", column = initialColumn} = {}) {
+  Object.assign(state, {team, taskState, run, query: ""});
+  if (team !== "all") expanded.add(team);
+  visibleColumn = column;
   syncFilters();
   render();
-  byId("overview").querySelector("[aria-pressed=true]")?.focus();
+  byId("workspace-title").focus();
 }
 function renderCards() {
-  const data = statsFor(state.team === "all" ? tasks : teamTasks.get(state.team));
-  const cards = [["total", "收集题目"], ["retained", "已入库"], ["revision", "返修中"]];
-  byId("overview").replaceChildren(...cards.map(([key, label]) => {
-    const b = append(el("button", "stat"), el("span", "", label), el("strong", "", data[key]));
+  const data = statsFor(tasks);
+  const cards = [
+    ["total", "累计收题", "全部已提交题包", {}],
+    ["retained", "已入库", "当前题包归档状态", {taskState: "retained"}],
+    ["revision", "返修中", "待补充或更新题包", {taskState: "revision"}],
+    ["run", "已有运行记录", `占累计收题 ${data.total ? Math.round(data.run / data.total * 100) : 0}%`, {run: "recorded"}],
+  ];
+  byId("overview").replaceChildren(...cards.map(([key, label, note, filter]) => {
+    const b = append(el("button", "stat"), el("span", "", label), el("strong", "", data[key]), el("small", "stat-note", note));
     b.type = "button";
-    const active = key === "run" ? state.run === "recorded" && state.taskState === "all"
-      : key === "total" ? state.run === "all" && state.taskState === "all"
-        : state.run === "all" && state.taskState === key;
+    const active = state.team === "all" && !state.query && state.taskState === (filter.taskState ?? "all") && state.run === (filter.run ?? "all");
     b.setAttribute("aria-pressed", String(active));
-    b.onclick = () => applyCard(key);
+    b.onclick = () => openTaskList(filter);
     return b;
+  }));
+}
+function stageMeter(counts, scale) {
+  const bar = el("span", "stage-meter");
+  const description = stageOutcomes.map((label, index) => `${label} ${counts[index]} 道`).join("，");
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", description);
+  bar.title = description;
+  counts.forEach((count, index) => {
+    if (!count) return;
+    const segment = el("span", `stage-tone-${index}`);
+    segment.style.width = `${count / scale * 100}%`;
+    bar.append(segment);
+  });
+  return bar;
+}
+function priorityItem(text, action, filter) {
+  const button = el("button", "text-button", action);
+  button.type = "button";
+  button.onclick = () => openTaskList(filter);
+  return append(el("li"), el("span", "", text), button);
+}
+function renderSummary() {
+  const stageCounts = countByStage(tasks);
+  const submissions = teams.filter(team => teamTasks.get(team.name).length);
+  const waiting = tasks.filter(task => taskPosition(task) === 1 && [task.execution.oracle, task.execution.nop].some(check => check.status === "pending")).length;
+  const hardening = tasks.filter(task => task.runs.length && task.harder.status === "fail").length;
+  byId("executive-intro").textContent = `已收到 ${submissions.length} / ${teams.length} 个团队的题包。本页汇总题目入库、三关准入和正式运行进度。`;
+  const legend = append(el("ul", "stage-legend"), ...stageOutcomes.map((label, index) => {
+    const marker = el("span", `stage-swatch stage-tone-${index}`);
+    marker.setAttribute("aria-hidden", "true");
+    return append(el("li"), marker, el("span", "", label), el("strong", "", stageCounts[index]));
+  }));
+  byId("stage-chart").append(stageMeter(stageCounts, Math.max(tasks.length, 1)), legend);
+  const priorities = byId("priorities");
+  if (waiting) priorities.append(priorityItem(`第二关有 ${waiting} 道题待补 Oracle 或 NOP 执行记录。`, "查看第二关", {taskState: "feasibility", column: 12}));
+  if (hardening) priorities.append(priorityItem(`已运行题目中有 ${hardening} 道至少一个模型拿到满分，需要加难。`, "查看加难清单", {taskState: "difficulty", run: "recorded", column: 17}));
+  if (!priorities.children.length) priorities.append(el("li", "", "当前没有待补执行记录或需要加难的已运行题目。"));
+
+  const scale = Math.max(1, ...teams.map(team => teamTasks.get(team.name).length));
+  byId("team-summary").append(...teams.map(team => {
+    const group = teamTasks.get(team.name);
+    const totals = statsFor(group);
+    const button = el("button", "text-button team-detail", team.name);
+    button.type = "button";
+    button.onclick = () => openTaskList({team: team.name});
+    const heading = append(el("th"), button);
+    heading.scope = "row";
+    const stage = group.length ? stageMeter(countByStage(group), scale) : el("span", "summary-note", noTasksLabel);
+    return append(el("tr"), heading, append(el("td", "team-stage"), stage),
+      el("td", "", totals.total), el("td", "", totals.revision), el("td", "", totals.run));
   }));
 }
 function syncFilters() {
@@ -154,6 +215,7 @@ function matches(task) {
   if (query && ![task.id, task.title, task.field, task.team, task.source ?? ""].some(s => s.toLocaleLowerCase().includes(query))) return false;
   if (state.taskState === "revision" && !task.revision) return false;
   if (state.taskState === "retained" && task.revision) return false;
+  if (state.taskState === "feasibility" && taskPosition(task) !== 1) return false;
   if (state.taskState === "difficulty" && task.harder.status !== "fail") return false;
   if (state.run === "recorded" && !task.runs.length) return false;
   if (state.run === "unrecorded" && task.runs.length) return false;
@@ -228,8 +290,7 @@ function createGroup(team, found, totals, filtering) {
   const pieces = [[totals.retained, "入库"], [totals.revision, "返修"]];
   const right = append(el("span", "group-numbers"), ...pieces.map(([count, label]) => append(el("span"), el("b", "", count), document.createTextNode(" " + label))));
   const tasksInTeam = teamTasks.get(team.name);
-  const stages = [0, 0, 0, 0];
-  for (const task of tasksInTeam) stages[taskPosition(task)]++;
+  const stages = countByStage(tasksInTeam);
   const caption = stages.map((count, i) => count && `${["Ⅰ", "Ⅱ", "Ⅲ", "完成"][i]} ${count}`).filter(Boolean).join(" · ");
   const progress = tasksInTeam.length
     ? append(el("span", "group-progress"), progressBar(tasksInTeam), el("span", "progress-caption", caption))
@@ -276,7 +337,7 @@ function render() {
   renderNavigation();
   renderCards();
   const selected = teams.find(team => team.name === state.team);
-  byId("workspace-title").textContent = selected ? selected.name + " · 任务" : "各团队任务";
+  byId("workspace-title").textContent = selected ? selected.name + " · 逐题明细" : "逐题明细";
   byId("team-context").textContent = selected
     ? [selected.institution, selected.field, selected.contact && `对接 ${selected.contact}`].filter(Boolean).join(" · ")
     : "点击进度条或检查列，查看对应关卡和证据。";
@@ -459,4 +520,5 @@ for (const dialog of [byId("details"), byId("guide")]) {
 }
 byId("rubric-guide").onclick = () => byId("guide").showModal();
 addGuide();
+renderSummary();
 render();

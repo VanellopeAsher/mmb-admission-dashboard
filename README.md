@@ -1,2 +1,3 @@
-# mmb-admission-dashboard
-MatterMysteryBench task admission dashboard
+# MatterMysteryBench admission dashboard
+
+[Open the dashboard](https://vanellopeasher.github.io/mmb-admission-dashboard/).

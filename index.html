@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>任务准入看板 · MatterMysteryBench</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="board.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到任务</a>
+  <aside class="rail">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><b>MatterMysteryBench</b><small>任务准入</small></span></a>
+    <nav aria-label="按专家团队查看">
+      <div class="rail-heading">团队</div>
+      <div id="team-nav"></div>
+    </nav>
+    <button id="rubric-guide" class="guide-button" type="button">评审标准与口径</button>
+  </aside>
+  <main id="main" tabindex="-1">
+    <header class="topline"><span>工作区 <span class="slash">/</span> 准入进度</span><time id="as-of"></time></header>
+    <div class="content">
+      <header class="hero">
+        <div><h1>任务准入看板</h1><p>按团队查看返修、可运行性检查和领域评审进度。</p></div>
+        <div class="hero-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+      </header>
+      <div id="overview" class="stats" aria-label="任务统计"></div>
+      <section class="pipeline" aria-label="三道准入关卡">
+        <article><span class="step step-i">Ⅰ</span><div><h2>Task Package Validation</h2><p>自动初筛 · R1–R6</p></div></article>
+        <article><span class="step step-ii">Ⅱ</span><div><h2>Feasibility Check</h2><p>静态检查 · 相似性 · 执行验证</p></div></article>
+        <article><span class="step step-iii">Ⅲ</span><div><h2>Domain Review</h2><p>领域 Rubrics · 人类基线 · RUN_STATUS</p></div></article>
+      </section>
+      <section class="workspace" aria-labelledby="workspace-title">
+        <header class="workspace-title">
+          <div><h2 id="workspace-title">各团队任务</h2><p id="team-context"></p></div>
+          <label for="team-select" class="mobile-team"><span>团队</span><select id="team-select"></select></label>
+        </header>
+        <div class="filters">
+          <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="搜索任务" placeholder="搜索题目、编号、领域"></label>
+          <label><span>任务状态</span><select id="state"><option value="all">全部</option><option value="revision">返修中</option><option value="retained">已入库</option><option value="difficulty">需要加难</option></select></label>
+          <label><span>RUN_STATUS</span><select id="run-filter"><option value="all">全部</option><option value="recorded">已运行</option><option value="unrecorded">未运行</option></select></label>
+          <button id="clear" class="quiet" type="button">重置筛选</button>
+        </div>
+        <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
+        <div class="table-controls">
+          <nav id="column-jumps" aria-label="跳到关卡列">
+            <button type="button" data-column="0">题目信息</button>
+            <button type="button" data-column="5">准入进度</button>
+            <button type="button" data-column="6">Ⅰ 题包</button>
+            <button type="button" data-column="12">Ⅱ 可运行性</button>
+            <button type="button" data-column="17">Ⅲ 领域评审</button>
+          </nav>
+          <div class="legend" aria-label="颜色说明"><span class="active-key">通过或有证据</span><span class="review-key">需复核</span><span class="fail-key">返修</span><span class="pending-key">暂无记录</span></div>
+        </div>
+        <div id="groups"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="details" class="drawer" aria-labelledby="detail-title">
+    <div class="drawer-head"><div><p id="detail-kicker"></p><h2 id="detail-title"></h2></div><button class="close" aria-label="关闭任务详情" type="button">×</button></div>
+    <div id="detail-content" class="drawer-content"></div>
+  </dialog>
+  <dialog id="guide" class="reference-dialog" aria-labelledby="guide-title">
+    <div class="drawer-head"><h2 id="guide-title">评审标准与口径</h2><button class="close" aria-label="关闭评审标准" type="button">×</button></div>
+    <div id="guide-content" class="drawer-content"></div>
+  </dialog>
+  <noscript><p class="no-script">请启用 JavaScript 查看任务看板。</p></noscript>
+</body>
+</html>

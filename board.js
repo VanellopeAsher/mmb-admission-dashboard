@@ -25,6 +25,7 @@ const labels = {
   review: "需复核",
 };
 const unknown = {status: "pending", detail: "未找到本项正式领域评审记录。"};
+const noTasksLabel = "尚未提供题目";
 const {tasks, teams, asOf} = window.MMB_ADMISSION;
 const taskByKey = new Map(tasks.map(task => [task.key, task]));
 const teamTasks = new Map(teams.map(team => [
@@ -80,15 +81,15 @@ function taskPosition(task) {
   return taskProgress(task).position;
 }
 function progressBar(group) {
-  const computed = group.length ? group.reduce((sum, task) => sum + taskProgress(task).value, 0) / group.length : 0;
+  const computed = group.reduce((sum, task) => sum + taskProgress(task).value, 0) / group.length;
   const percent = Math.floor(computed + 1e-9);
   const rail = el("span", "progress-rail");
   rail.setAttribute("aria-hidden", "true");
   const fill = el("span", "progress-fill");
   fill.style.width = computed + "%";
   rail.append(fill, el("i", "progress-milestone first"), el("i", "progress-milestone second"));
-  const bar = append(el("span", "progress-block"), rail, el("span", "progress-value", group.length ? `${percent}%` : "—"));
-  bar.title = group.length ? `准入进度 ${percent}%。只累计已通过的前置关卡和当前关卡的通过项。` : "暂无任务";
+  const bar = append(el("span", "progress-block"), rail, el("span", "progress-value", `${percent}%`));
+  bar.title = `准入进度 ${percent}%。只累计已通过的前置关卡和当前关卡的通过项。`;
   bar.setAttribute("role", "img");
   bar.setAttribute("aria-label", bar.title);
   return bar;
@@ -114,7 +115,7 @@ function renderNavigation() {
   nav.replaceChildren();
   const options = [["all", "所有团队", tasks.length], ...teams.map(t => [t.name, t.name, teamTasks.get(t.name).length])];
   for (const [key, name, count] of options) {
-    const button = append(el("button", "team-button"), el("span", "", name), el("span", "team-number", count));
+    const button = append(el("button", "team-button"), el("span", "", name), el("span", "team-number", key !== "all" && count === 0 ? noTasksLabel : count));
     button.type = "button";
     button.setAttribute("aria-current", String(state.team === key));
     button.onclick = () => selectTeam(key, true);
@@ -226,14 +227,16 @@ function createGroup(team, found, totals, filtering) {
   const left = append(el("span", "summary-left"), el("span", "chevron"), el("span", "team-avatar", team.name === "Omar Yaghi" ? "OY" : team.name[0]), identity);
   const pieces = [[totals.retained, "入库"], [totals.revision, "返修"]];
   const right = append(el("span", "group-numbers"), ...pieces.map(([count, label]) => append(el("span"), el("b", "", count), document.createTextNode(" " + label))));
+  const tasksInTeam = teamTasks.get(team.name);
   const stages = [0, 0, 0, 0];
-  for (const task of teamTasks.get(team.name)) stages[taskPosition(task)]++;
+  for (const task of tasksInTeam) stages[taskPosition(task)]++;
   const caption = stages.map((count, i) => count && `${["Ⅰ", "Ⅱ", "Ⅲ", "完成"][i]} ${count}`).filter(Boolean).join(" · ");
-  const progress = append(el("span", "group-progress"), progressBar(teamTasks.get(team.name)),
-    el("span", "progress-caption", caption || "暂无题包"));
+  const progress = tasksInTeam.length
+    ? append(el("span", "group-progress"), progressBar(tasksInTeam), el("span", "progress-caption", caption))
+    : append(el("span", "group-progress"), badge("pending", noTasksLabel));
   group.append(append(el("summary"), left, progress, right));
   if (!found.length) {
-    group.append(el("p", "empty", "暂无收集题包。"));
+    group.append(el("p", "empty", "收到题包后将在这里显示准入进度。"));
     return group;
   }
   const sizes = [250, 122, 84, 148, 105, 155, ...Array(6).fill(97), ...Array(5).fill(105), ...Array(domainCriteria.length).fill(117), 115, 112, 107];
@@ -284,7 +287,7 @@ function render() {
   for (const team of selected ? [selected] : teams) {
     const group = teamTasks.get(team.name);
     const found = group.filter(matches);
-    if (filtering && !found.length) continue;
+    if (filtering && !found.length && (!selected || group.length)) continue;
     count += found.length;
     groups.append(createGroup(team, found, statsFor(group), filtering));
   }
@@ -425,7 +428,7 @@ function addGuide() {
 }
 
 const teamSelect = byId("team-select");
-for (const [value, label] of [["all", "所有团队"], ...teams.map(t => [t.name, t.name])]) {
+for (const [value, label] of [["all", "所有团队"], ...teams.map(t => [t.name, teamTasks.get(t.name).length ? t.name : `${t.name} · ${noTasksLabel}`])]) {
   const option = el("option", "", label); option.value = value; teamSelect.append(option);
 }
 teamSelect.onchange = event => selectTeam(event.target.value);

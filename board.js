@@ -174,6 +174,28 @@ function priorityItem(text, action, filter) {
   button.onclick = () => openTaskList(filter);
   return append(el("li"), el("span", "", text), button);
 }
+function renderAstraTarget() {
+  const target = 25;
+  const scored = tasks.filter(task => task.runs.some(run => run.model === "Astra" && [0, 1].includes(run.resultReward)));
+  const passed = scored.filter(task => task.runs.some(run => run.model === "Astra" && run.resultReward === 1)).length;
+  const rate = scored.length ? passed * 100 / scored.length : null;
+  const actual = rate === null ? "暂无结果" : `${rate.toFixed(1)}%`;
+  const status = rate === null ? "暂无数据" : rate < target ? "已达目标" : "未达目标";
+  const tone = rate === null ? "pending" : rate < target ? "pass" : "review";
+  byId("astra-metric").append(el("strong", "", actual), badge(tone, status));
+  byId("astra-count").textContent = scored.length ? `${passed} / ${scored.length} 道获满分 · 最新二元复判` : "等待 Astra 二元复判结果";
+
+  const chart = byId("astra-chart");
+  chart.style.setProperty("--target-line", `${target}%`);
+  const fill = el("span", "target-fill");
+  fill.style.width = `${rate ?? 0}%`;
+  const track = append(el("div", "target-track"), fill, el("span", "target-marker"));
+  track.setAttribute("role", "img");
+  track.setAttribute("aria-label", `当前 ${actual}，目标低于 ${target}%`);
+  chart.append(append(el("div", "target-chart-head"), el("strong", "", `目标 < ${target}%`),
+    ...(rate > target ? [el("span", "summary-note", `高于目标线 ${(rate - target).toFixed(1)} 个百分点`)] : [])),
+  track, append(el("div", "target-scale"), el("span", "", "0%"), el("span", "", `${target}%`), el("span", "", "100%")));
+}
 function renderSummary() {
   const stageCounts = countByStage(tasks);
   const submissions = teams.filter(team => teamTasks.get(team.name).length);
@@ -520,5 +542,6 @@ for (const dialog of [byId("details"), byId("guide")]) {
 }
 byId("rubric-guide").onclick = () => byId("guide").showModal();
 addGuide();
+renderAstraTarget();
 renderSummary();
 render();

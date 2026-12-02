@@ -49,6 +49,16 @@ h1,h2,h3,p { margin: 0; }
 .hero-graphic i:nth-child(2) { inset: .85rem 2.2rem .85rem 5.2rem; transform: rotate(27deg); }
 .hero-graphic i:nth-child(3) { inset: 2.5rem 1rem 2rem 4.3rem; transform: rotate(0); }
 .hero-graphic b { position: absolute; height: .65rem; width: .65rem; border-radius: 50%; left: 8.4rem; top: 2.15rem; background: #058979; box-shadow: 6.6rem 4.2rem 0 .08rem #7463cf, 4rem 2.6rem 0 .12rem #53bdaf; }
+.target-panel { display: grid; grid-template-columns: minmax(11rem, .82fr) minmax(0, 1.25fr); align-items: center; gap: .5rem 1.25rem; padding: .8rem 1.05rem; margin-bottom: .85rem; border: 1px solid #b9d0e4; border-radius: .75rem; background: #f8fbff; }
+.target-panel h2 { font-size: .87rem; font-weight: 650; }
+.target-metric { display: flex; align-items: center; gap: .65rem; font-variant-numeric: tabular-nums; }
+.target-metric > strong { font-size: 2rem; line-height: 1.22; letter-spacing: -.045em; color: #264e7a; }
+.target-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem .5rem; font-size: .88rem; }
+.target-track { position: relative; margin: .42rem 0 .08rem; height: .62rem; border-radius: .31rem; background: #e1eaf4; }
+.target-fill { display: block; height: 100%; border-radius: inherit; background: #3a77b5; }
+.target-marker { position: absolute; left: var(--target-line); top: -.2rem; bottom: -.2rem; border-left: 2px dashed #273952; }
+.target-scale { position: relative; display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); }
+.target-scale span:nth-child(2) { position: absolute; left: var(--target-line); transform: translateX(-50%); }
 .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .85rem; }
 .stat { border: 1px solid var(--line); background: white; border-radius: .75rem; padding: .9rem 1.05rem; position: relative; overflow: hidden; min-height: 6.25rem; text-align: left; color: var(--ink); }
 .stat:hover { border-color: #85a9ba; }
@@ -214,6 +224,7 @@ dialog::backdrop { background: #13233780; }
   .topline { min-height: 3rem; }
   .hero { min-height: 7.2rem; }
   .hero-graphic { opacity: .2; }
+  .target-panel { grid-template-columns: 1fr; padding: .65rem; margin-bottom: .6rem; }
   .stats { grid-template-columns: repeat(2,1fr); gap: .5rem; }
   .stat { min-height: 5rem; padding: .55rem .65rem; }
   .summary-grid { grid-template-columns: 1fr; gap: .6rem; margin-bottom: 1.25rem; }

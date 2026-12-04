@@ -26,19 +26,17 @@
         <div class="hero-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
       </header>
       <section aria-label="项目总览">
-        <section id="astra-target" class="target-panel" aria-labelledby="astra-title">
-          <div>
-            <h2 id="astra-title">Astra 通过率</h2>
-            <div id="astra-metric" class="target-metric"></div>
-            <p id="astra-count" class="summary-note"></p>
-          </div>
-          <div id="astra-chart" class="target-chart"></div>
+        <section class="summary-panel iteration-summary" aria-labelledby="iterations-title">
+          <h2 id="iterations-title">Ⅳ Agent 难度迭代</h2>
+          <p class="summary-note">四步各自统计，点击查看该步待完成的题目。</p>
+          <div id="workflow-steps" class="workflow-steps"></div>
+          <p id="workflow-completed" class="summary-note"></p>
         </section>
         <div id="overview" class="stats" aria-label="项目总计"></div>
         <div class="summary-grid">
           <section class="summary-panel" aria-labelledby="stages-title">
-            <h2 id="stages-title">任务当前关卡</h2>
-            <p class="summary-note">每道题按首个尚未通过的关卡计入一次。</p>
+            <h2 id="stages-title">四阶段准入分布</h2>
+            <p class="summary-note">每道题计入一组。前两关通过后，两个评审阶段可同时推进。</p>
             <div id="stage-chart"></div>
             <h3 class="priority-title">当前待办</h3>
             <ul id="priorities" class="priority-list"></ul>
@@ -52,6 +50,29 @@
             </table>
           </section>
         </div>
+        <section id="astra-target" class="target-panel" aria-labelledby="astra-title">
+          <div>
+            <h2 id="astra-title">历史基线 · Astra 满分率</h2>
+            <div id="astra-metric" class="target-metric"></div>
+            <p id="astra-count" class="summary-note"></p>
+            <p id="model-full-score-count" class="summary-note"></p>
+          </div>
+          <div id="astra-chart" class="target-chart"></div>
+        </section>
+      </section>
+      <section class="taxonomy" aria-labelledby="taxonomy-title">
+        <h2 id="taxonomy-title">任务分类标准 · 双维度 4×7</h2>
+        <p id="taxonomy-coverage" class="summary-note"></p>
+        <p class="taxonomy-report-link"><a href="classification-report.html">归类规则与逐题依据</a> · <a href="expert-templates.html">专家出题模板库及逐题映射</a></p>
+        <h3 id="template-matrix-title" class="taxonomy-axis">交叉分布</h3>
+        <p id="template-coverage" class="summary-note"></p>
+        <div class="template-matrix-wrap" role="region" aria-labelledby="template-matrix-title" tabindex="0">
+          <table id="template-matrix" aria-labelledby="template-matrix-title"></table>
+        </div>
+        <h3 class="taxonomy-axis">维度一 · 信息来源与获取方式（4 类）</h3>
+        <div id="evidence-cards" class="category-grid"></div>
+        <h3 class="taxonomy-axis">维度二 · 最终科学目标（7 类）</h3>
+        <div id="category-cards" class="category-grid"></div>
       </section>
       <section class="workspace" aria-labelledby="workspace-title">
         <header class="workspace-title">
@@ -59,9 +80,12 @@
           <label for="team-select" class="mobile-team"><span>团队</span><select id="team-select"></select></label>
         </header>
         <div class="filters">
-          <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="搜索任务" placeholder="搜索题目、编号、领域"></label>
-          <label><span>任务状态</span><select id="state"><option value="all">全部</option><option value="revision">返修中</option><option value="retained">已入库</option><option value="feasibility">Ⅱ 可运行性</option><option value="difficulty">需要加难</option></select></label>
-          <label><span>RUN_STATUS</span><select id="run-filter"><option value="all">全部</option><option value="recorded">已运行</option><option value="unrecorded">未运行</option></select></label>
+          <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="搜索任务" placeholder="搜索题目、编号、领域、类别"></label>
+          <label><span>任务状态</span><select id="state"><option value="all">全部</option><option value="revision">返修中</option><option value="retained">已入库</option><option value="feasibility">Ⅱ 可行性检查</option><option value="science-pending">Ⅲ 科学价值待完成</option><option value="agent-pending">Ⅳ Agent 难度待完成</option><option value="difficulty">需要加难</option><option value="model-full-score">模型满分题</option><option value="admitted">四阶段通过</option></select></label>
+          <label><span>信息来源与获取方式</span><select id="evidence-filter"><option value="all">全部方式</option></select></label>
+          <label><span>最终科学目标</span><select id="category-filter"><option value="all">全部目标</option></select></label>
+          <label><span>Ⅳ 工作进度</span><select id="iteration-filter"><option value="all">全部</option></select></label>
+          <label><span>运行记录</span><select id="run-filter"><option value="all">全部</option><option value="recorded">有记录</option><option value="unrecorded">无记录</option><option value="current">本轮有记录</option></select></label>
           <button id="clear" class="quiet" type="button">重置筛选</button>
         </div>
         <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
@@ -69,9 +93,10 @@
           <nav id="column-jumps" aria-label="跳到关卡列">
             <button type="button" data-column="0">题目信息</button>
             <button type="button" data-column="5">准入进度</button>
-            <button type="button" data-column="6">Ⅰ 题包</button>
-            <button type="button" data-column="12">Ⅱ 可运行性</button>
-            <button type="button" data-column="17">Ⅲ 领域评审</button>
+            <button type="button" data-column="6">Ⅰ 任务包</button>
+            <button type="button" data-column="12">Ⅱ 可行性</button>
+            <button type="button" data-column="17">Ⅲ 科学价值</button>
+            <button type="button" data-column="18">Ⅳ Agent 难度</button>
           </nav>
           <div class="legend" aria-label="颜色说明"><span class="active-key">通过或有证据</span><span class="review-key">需复核</span><span class="fail-key">返修</span><span class="pending-key">暂无记录</span></div>
         </div>

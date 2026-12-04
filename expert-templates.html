@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专家出题模板库 · MatterMysteryBench</title>
+  <style>
+    :root { --paper:#f4f3ed; --surface:#fffefb; --ink:#1a2c32; --muted:#4e6265; --line:#d2dcd5; --accent:#1d6258; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif; }
+    main { max-width:1060px; margin:auto; padding:1.6rem clamp(.9rem,4vw,3rem) 3rem; }
+    a { color:var(--accent); text-underline-offset:3px; }
+    h1 { margin:.45rem 0 .3rem; font-size:clamp(1.6rem,4vw,2.35rem); }
+    h2 { margin:1.2rem 0 .5rem; font-size:1.15rem; }
+    p { margin:.35rem 0 .6rem; }
+    nav { display:flex; flex-wrap:wrap; gap:.35rem .55rem; margin:.75rem 0; }
+    nav a { background:var(--surface); border:1px solid var(--line); border-radius:.3rem; padding:.2rem .48rem; }
+    details { padding:.65rem .8rem; margin:.55rem 0; background:var(--surface); border:1px solid var(--line); border-radius:.4rem; scroll-margin-top:1rem; }
+    summary { cursor:pointer; font-weight:650; }
+    summary span { display:block; color:var(--muted); font-size:.85rem; font-weight:400; }
+    dl { display:grid; grid-template-columns:10rem minmax(0,1fr); gap:.4rem .8rem; margin:.8rem 0; }
+    dt { font-weight:650; }
+    dd { margin:0; overflow-wrap:anywhere; }
+    .meta { color:var(--muted); }
+    .actions { display:flex; flex-wrap:wrap; gap:.5rem .8rem; align-items:center; margin:.65rem 0; }
+    button { padding:.3rem .6rem; font:inherit; color:var(--accent); background:#edf4ee; border:1px solid var(--line); border-radius:.3rem; cursor:pointer; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    @media (max-width:560px) { dl { grid-template-columns:1fr; } dd { margin-bottom:.35rem; } }
+  </style>
+  <script defer src="data.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a href="index.html#template-matrix-title">返回看板</a>
+    <h1>MMB 专家出题模板库</h1>
+    <p id="summary" class="meta"></p>
+    <p>按对应的科学目标和取证方式填九个字段。同一组合的题目共用一个 Template ID。</p>
+    <button type="button" id="mapping">下载逐题模板映射（CSV）</button>
+  </header>
+  <h2>模板卡</h2>
+  <nav id="card-index" aria-label="模板卡索引"></nav>
+  <div id="cards"></div>
+  <details id="guides">
+    <summary>七种科学目标与四种取证方式的填写要求</summary>
+    <div id="guide-content"></div>
+  </details>
+  <noscript><p>启用 JavaScript 可查看模板卡。</p></noscript>
+</main>
+<script>
+  "use strict";
+  document.addEventListener("DOMContentLoaded", () => {
+    const {tasks, categories, evidenceCategories, templateLibrary: library} = window.MMB_ADMISSION;
+    const taskByKey = new Map(tasks.map(task => [task.key, task]));
+    const goals = new Map(categories.map(item => [item.id, item.name]));
+    const evidence = new Map(evidenceCategories.map(item => [item.id, item.name]));
+    const counts = new Map();
+    for (const task of tasks) {
+      if (task.templateId) counts.set(task.templateId, (counts.get(task.templateId) ?? 0) + 1);
+    }
+    const el = (tag, text, className) => {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    };
+    const link = (text, href) => {
+      const anchor = el("a", text);
+      anchor.href = href;
+      return anchor;
+    };
+    const download = (filename, contents, mime) => {
+      const url = URL.createObjectURL(new Blob([contents], {type: `${mime};charset=utf-8`}));
+      const anchor = link("", url);
+      anchor.download = filename;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const button = (label, onclick) => {
+      const node = el("button", label);
+      node.type = "button";
+      node.onclick = onclick;
+      return node;
+    };
+    const csv = value => {
+      let text = String(value ?? "");
+      if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+      return `"${text.replaceAll('"', '""')}"`;
+    };
+    document.getElementById("mapping").onclick = () => {
+      const rows = [["Task Key", "团队", "题号", "信息获取方式", "科学目标", "Template ID"], ...tasks.map(task => [
+        task.key, task.team, task.id, task.evidenceId ?? "待归类", goals.get(task.categoryId) ?? "待归类", task.templateId ?? "待映射",
+      ])];
+      download("MMB-逐题模板映射.csv", "\uFEFF" + rows.map(row => row.map(csv).join(",")).join("\r\n") + "\r\n", "text/csv");
+    };
+    const mapped = tasks.filter(task => task.templateId).length;
+    document.getElementById("summary").textContent =
+      `${library.cards.length} 张实题模板卡 · ${mapped} 道题已映射 · ${categories.length * evidenceCategories.length - counts.size} 个组合未覆盖`;
+
+    const cards = document.getElementById("cards");
+    const index = document.getElementById("card-index");
+    for (const card of library.cards) {
+      const task = taskByKey.get(card.taskKey);
+      const label = `${card.evidenceId} × ${goals.get(card.goalId)}`;
+      const source = card.taskKey.replace(":", " ");
+      const count = counts.get(card.id) ?? 0;
+      const block = el("details");
+      block.id = card.id;
+      const title = el("summary", `${label} · ${card.title}`);
+      title.append(el("span", `${card.id} · ${source} · 同格 ${count} 道`));
+      block.append(title);
+      if (!card.current) block.append(el("p", "原题版本或分类已更新，请对照当前题包复核此卡。", "meta"));
+
+      const fields = el("dl");
+      for (const field of library.fields) fields.append(el("dt", field.label), el("dd", card.example[field.key]));
+      block.append(fields);
+
+      const goal = library.goals.find(item => item.id === card.goalId);
+      const mode = library.evidence.find(item => item.id === card.evidenceId);
+      const heading = [`# ${card.id} · ${label}`, "", `取证方式：${evidence.get(card.evidenceId)}`, ""];
+      const blank = [...heading, "## 套用要求", "", `- ${goal.input}`, `- ${goal.evaluation}`, `- ${mode.input}`, `- ${mode.operation}`, "",
+        ...library.fields.flatMap(field => [`## ${field.label}`, "", field.help, "", "〔填写〕", ""])].join("\n");
+      const filled = [...heading, `原题：${source}`, `版本：${card.version}`, "",
+        ...library.fields.flatMap(field => [`## ${field.label}`, "", card.example[field.key], ""])].join("\n");
+
+      const actions = el("div", undefined, "actions");
+      actions.append(button("下载空白模板", () => download(`${card.id}-空白模板.md`, blank, "text/markdown")),
+        button("下载实题填写卡", () => download(`${card.id}-实题填写卡.md`, filled, "text/markdown")),
+        el("span", "原题包由项目组提供。", "meta"));
+      block.append(actions);
+      cards.append(block);
+      index.append(link(`${label} · ${source}`, `#${card.id}`));
+    }
+    const guide = document.getElementById("guide-content");
+    const goalFields = el("dl");
+    for (const item of library.goals) goalFields.append(el("dt", goals.get(item.id)), el("dd", `${item.input} ${item.evaluation}`));
+    const modeFields = el("dl");
+    for (const item of library.evidence) modeFields.append(el("dt", `${item.id} · ${evidence.get(item.id)}`), el("dd", `${item.input} ${item.operation}`));
+    guide.append(goalFields, modeFields);
+
+    const reveal = () => {
+      const card = document.getElementById(location.hash.slice(1));
+      if (card?.tagName !== "DETAILS") return;
+      card.open = true;
+      card.scrollIntoView();
+    };
+    window.addEventListener("hashchange", reveal);
+    reveal();
+  });
+</script>
+</body>
+</html>

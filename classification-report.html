@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MatterMysteryBench · 任务分类与逐题依据</title>
+  <style>
+    :root { color-scheme: light; --paper:#f4f3ed; --text:#1a2c32; --teal:#1d6258; --line:#d2dcd5; --muted:#4e6265; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--text); font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif; }
+    main { max-width:1120px; padding:2rem clamp(1rem,4.5vw,3rem) 4rem; margin:auto; }
+    header { border-bottom:3px double #85a79e; padding-bottom:1rem; }
+    a { color:var(--teal); text-underline-offset:3px; }
+    h1 { margin:.4rem 0 .1rem; font:700 clamp(1.7rem,4vw,2.7rem)/1.35 "Songti SC","SimSun","Noto Serif CJK SC",serif; }
+    h2 { margin:0 0 .45rem; font-size:1.22rem; }
+    h3 { margin:.8rem 0 .25rem; font-size:1rem; }
+    p { margin:.25rem 0 .6rem; }
+    ul { margin:.35rem 0 .75rem; padding-inline-start:1.35rem; }
+    section { margin-top:1.2rem; }
+    .meta { color:var(--muted); }
+    .overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.35rem .7rem; }
+    .overview a { display:flex; justify-content:space-between; gap:.55rem; text-decoration:none; padding:.38rem .55rem; border:1px solid var(--line); background:#fffefb; border-radius:.3rem; }
+    .overview a:hover { background:#eaf2ec; }
+    .overview strong { white-space:nowrap; }
+    .rules { border-left:4px solid #609b8d; padding:.7rem .9rem .5rem; background:#e9f1e9; }
+    .mode { padding:.9rem 1rem; border:1px solid var(--line); border-top:3px solid #58877d; background:#fffefb; border-radius:.4rem; scroll-margin-top:1rem; }
+    .mode h2 { display:flex; gap:.55rem; flex-wrap:wrap; align-items:baseline; }
+    .mode h2 span,.note { font-size:.83rem; color:var(--muted); }
+    dl { display:grid; grid-template-columns:6.2rem minmax(0,1fr); gap:.35rem .65rem; margin:.6rem 0; }
+    dt { font-weight:650; }
+    dd { margin:0; overflow-wrap:anywhere; }
+    details summary { cursor:pointer; color:var(--teal); padding:.35rem 0; font-weight:650; }
+    .top { margin-top:.6rem; font-size:.86rem; }
+    .contract-view { padding:.7rem .85rem; border:1px solid var(--line); background:#f9fbf7; margin:.35rem 0; min-width:0; }
+    .contract-view summary { padding:0; overflow-wrap:anywhere; }
+    .contract-view code { overflow-wrap:anywhere; color:var(--muted); }
+    :focus-visible { outline:2px solid #207ab4; outline-offset:2px; }
+    @media (max-width:550px) { dl { grid-template-columns:1fr; } dd { margin-bottom:.2rem; } }
+  </style>
+  <script defer src="data.js"></script>
+</head>
+<body>
+<main id="top">
+  <header>
+    <a href="index.html#taxonomy-title">返回准入看板</a>
+    <h1>任务分类与逐题依据</h1>
+    <p id="coverage" class="meta"></p>
+    <a href="expert-templates.html">专家出题模板库及逐题映射</a>
+  </header>
+  <section class="rules" aria-labelledby="rule-title">
+    <h2 id="rule-title">逐题归类规则</h2>
+    <p>看板采用 4×7 双维度分类。每题分别登记一种主要信息获取方式和一个主要科学目标，并关联对应组合的 Template ID。</p>
+    <ul>
+      <li><strong>固定数据与新模拟。</strong> 随题提供的固定模拟或合成数据计入 B 并注明来源。Agent 必须运行模拟产生新结果时归 C。</li>
+      <li><strong>反馈方式与最终任务。</strong> D 类目前采用历史实验结果回放。查询可以服务于独立盲集预测或可查询池内选优。</li>
+      <li><strong>预测、筛选与优化。</strong> 预测推断未知响应，筛选按门槛找全达标候选，优化在目标函数和约束下选优。最终归属以题面科学问题判定。</li>
+      <li><strong>已有观测。</strong> 反演类中的直接指标提取题注明其从已有观测恢复的物理量。</li>
+      <li><strong>任务分类与准入。</strong> 题包核验、返修和运行证据记录在看板的对应关卡。</li>
+    </ul>
+  </section>
+  <section class="rules" aria-labelledby="evidence-title">
+    <h2 id="evidence-title">维度一 · 信息来源与获取方式（4 类）</h2>
+    <dl id="evidence-rules"></dl>
+  </section>
+  <section aria-labelledby="overview-title">
+    <h2 id="overview-title">维度二 · 最终科学目标（7 类）</h2>
+    <nav class="overview" id="mode-index" aria-label="各任务模式"></nav>
+  </section>
+  <div id="modes"></div>
+  <noscript><p>启用 JavaScript 可查看分类及逐题清单。</p></noscript>
+</main>
+<script>
+  "use strict";
+  document.addEventListener("DOMContentLoaded", () => {
+    const {tasks, categories, evidenceCategories, modeModules, classificationAsOf} = window.MMB_ADMISSION;
+    const evidenceNames = new Map(evidenceCategories.map(item => [item.id, item.name]));
+    const index = document.getElementById("mode-index");
+    const modes = document.getElementById("modes");
+    const assigned = tasks.filter(task => task.categoryId != null).length;
+    const axes = [
+      ["D", "D 初始输入"], ["X", "X 问题空间"], ["A", "A 动作及反馈"],
+      ["J", "J 求解目标"], ["C", "C 约束条件"], ["V", "V 独立验证"],
+    ];
+    const el = (tag, text, className) => {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    };
+    const link = (text, href) => {
+      const node = el("a", text);
+      node.href = href;
+      return node;
+    };
+    const evidenceRules = document.getElementById("evidence-rules");
+    for (const item of evidenceCategories) {
+      const count = tasks.filter(task => task.evidenceId === item.id).length;
+      evidenceRules.append(el("dt", item.id), el("dd", `${item.name} · ${count} 道。 ${item.definition}`));
+    }
+    const gaps = task => Object.entries(task.rubrics).filter(([, check]) => check.status !== "pass").map(([id]) => id);
+    const flagged = tasks.filter(task => task.revision || gaps(task).length).length;
+    document.getElementById("coverage").textContent =
+      `${classificationAsOf} · ${assigned}／${tasks.length} 道已归类 · ${evidenceCategories.length} 种取证方式 · ${categories.length} 类科学目标 · ${flagged} 道有题包核验缺项或返修`;
+    const taskContract = task => {
+      const model = task.modeContract;
+      const details = el("details", undefined, "contract-view");
+      details.dataset.taskKey = task.key;
+      const outstanding = gaps(task);
+      const marks = [task.revision && "返修", outstanding.length && `待核验 ${outstanding.join("、")}`].filter(Boolean);
+      details.append(el("summary", [task.key.replace(":", " "), ...marks].join(" · ")));
+      if (!model) {
+        details.append(el("p", task.modeReview === "version-changed" ? "题包已换版，待重审六元组。" : "尚无本版的逐题核验记录。"));
+        return details;
+      }
+      const rows = el("dl");
+      const source = [task.evidenceId, evidenceNames.get(task.evidenceId), model.evidenceSource].filter(Boolean);
+      rows.append(el("dt", "证据来源"), el("dd", source.join(" · ")));
+      if (task.templateId) rows.append(el("dt", "Template ID"), el("dd", task.templateId));
+      for (const [field, label] of axes) rows.append(el("dt", label), el("dd", model[field]));
+      details.append(rows);
+      if (model.modules.length) {
+        const list = el("ul");
+        for (const id of model.modules) list.append(el("li", modeModules[id]));
+        details.append(el("h3", "组合与配置"), list);
+      }
+      if (model.goalNote) details.append(el("p", model.goalNote, "note"));
+      if (model.reviewNote) details.append(el("p", model.reviewNote, "note"));
+      if (task.legacyCategory) details.append(el("p", `原科学分类 · ${task.legacyCategory}`, "note"));
+      details.append(el("code", task.source));
+      return details;
+    };
+    for (const mode of categories) {
+      const group = tasks.filter(task => task.categoryId === mode.id);
+      const id = `category-${mode.id}`;
+      const indexLink = link(mode.name, `#${id}`);
+      indexLink.append(el("strong", `${group.length} 道`));
+      index.append(indexLink);
+      const article = el("section", undefined, "mode");
+      article.id = id;
+      const title = el("h2", mode.name);
+      title.append(el("span", `${group.length} 道 · ${new Set(group.map(task => task.team)).size} 个团队`));
+      article.append(title, el("p", mode.formal));
+      const membership = el("details");
+      membership.append(el("summary", `查看 ${group.length} 道题的六元组`), ...group.map(taskContract));
+      article.append(membership, link("回到索引", "#top"));
+      article.lastChild.className = "top";
+      modes.append(article);
+    }
+    if (assigned !== tasks.length) {
+      const section = el("section", undefined, "mode");
+      section.id = "pending";
+      section.append(el("h2", "待归类的题目"));
+      for (const task of tasks.filter(task => task.categoryId == null)) section.append(taskContract(task));
+      index.append(link(`待归类 · ${tasks.length - assigned} 道`, "#pending"));
+      modes.append(section);
+    }
+    const revealAnchor = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target?.matches("details")) target.open = true;
+      target?.scrollIntoView();
+    };
+    window.addEventListener("hashchange", revealAnchor);
+    revealAnchor();
+  });
+</script>
+</body>
+</html>

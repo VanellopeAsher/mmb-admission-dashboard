@@ -120,13 +120,13 @@
       const heading = [`# ${card.id} · ${label}`, "", `取证方式：${evidence.get(card.evidenceId)}`, ""];
       const blank = [...heading, "## 套用要求", "", `- ${goal.input}`, `- ${goal.evaluation}`, `- ${mode.input}`, `- ${mode.operation}`, "",
         ...library.fields.flatMap(field => [`## ${field.label}`, "", field.help, "", "〔填写〕", ""])].join("\n");
-      const filled = [...heading, `原题：${source}`, `版本：${card.version}`, "",
+      const filled = [...heading, `原题：${source}`, `版本：${card.version}`, `题包：${task.source}`, "",
         ...library.fields.flatMap(field => [`## ${field.label}`, "", card.example[field.key], ""])].join("\n");
 
       const actions = el("div", undefined, "actions");
       actions.append(button("下载空白模板", () => download(`${card.id}-空白模板.md`, blank, "text/markdown")),
         button("下载实题填写卡", () => download(`${card.id}-实题填写卡.md`, filled, "text/markdown")),
-        el("span", "原题包由项目组提供。", "meta"));
+        link("打开原题包", `../${task.source.split("/").map(encodeURIComponent).join("/")}`));
       block.append(actions);
       cards.append(block);
       index.append(link(`${label} · ${source}`, `#${card.id}`));

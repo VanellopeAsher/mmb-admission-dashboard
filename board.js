@@ -622,7 +622,7 @@ function runList(runs, historical = false) {
     const score = `二元复判 ${run.resultReward ?? "未记录"}`;
     const context = historical ? ` · 原判分 ${run.loggedScore} · ${(run.elapsed / 60).toFixed(1)} 分钟` : "";
     const item = el("li", "", `${model} · ${ended} · ${score}${context}`);
-    if (run.source) item.append(el("div", "record", historical ? run.source : `/run 证据 · ${run.source}`));
+    item.append(el("div", "record", historical ? run.source : `/run 证据 · ${run.source}`));
     if (run.trajectory) item.append(el("div", "record", `Agent trajectory · ${run.trajectory}`));
     return item;
   }));
